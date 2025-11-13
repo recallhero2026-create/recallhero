@@ -7,6 +7,7 @@ import { auth } from '../middleware/auth';
 import Product from '../models/Product';
 import { extractReceiptText, parseReceiptTextToProducts } from '../lib/ocr';
 import { checkAndMarkProductRecall } from '../services/recallService';
+import { enrichProduct } from '../services/productIntelligence';
 
 const router = Router();
 const upload = multer({ dest: os.tmpdir() });
@@ -36,6 +37,11 @@ router.post('/receipt', auth, upload.single('file'), async (req, res) => {
       } catch (err) {
         console.error('Recall check failed for OCR product:', err);
       }
+      try {
+        await enrichProduct(doc, { source: 'receipt:ocr', hasRecallMatch: doc.isRecalled === true });
+      } catch (err) {
+        console.error('Product enrichment failed for OCR product:', err);
+      }
       created.push(doc);
     }
 
@@ -46,4 +52,3 @@ router.post('/receipt', auth, upload.single('file'), async (req, res) => {
 });
 
 export default router;
-

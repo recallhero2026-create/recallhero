@@ -54,11 +54,12 @@ export const ReceiptScreen: React.FC = () => {
               <View style={{ marginTop: 8 }}>
                 {result.products.map((p) => (
                   <Text key={p._id}>
-                    {p.name} {p.brand ? `- ${p.brand}` : ''}
+                    {(p.normalizedName || p.name)} {p.category ? `· ${p.category}` : ''} {p.isRecalled ? '· RECALLED' : ''}
                   </Text>
                 ))}
               </View>
             ) : null}
+            <Text style={{ marginTop: 8, color: '#555' }}>We’ll continue to watch these items for future recalls.</Text>
           </View>
         ) : null}
       </View>
@@ -70,4 +71,3 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 16 },
   title: { fontSize: 18, fontWeight: '600', marginBottom: 8 },
 });
-

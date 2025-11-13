@@ -7,12 +7,14 @@ import { LoginRegisterScreen } from './src/screens/LoginRegisterScreen';
 import { ProductsScreen } from './src/screens/ProductsScreen';
 import { ReceiptScreen } from './src/screens/ReceiptScreen';
 import { AlertsScreen } from './src/screens/AlertsScreen';
+import { BuyCheckScreen } from './src/screens/BuyCheckScreen';
 
 type RootStackParamList = {
   Login: undefined;
   Products: undefined;
   Receipt: undefined;
   Alerts: undefined;
+  BuyCheck: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -25,6 +27,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Products: 'app/products',
       Receipt: 'app/receipt',
       Alerts: 'app/alerts',
+      BuyCheck: 'app/buycheck',
     },
   },
 };
@@ -49,6 +52,7 @@ function RootNavigator() {
           <Stack.Screen name="Products" component={ProductsScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Receipt" component={ReceiptScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Alerts" component={AlertsScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="BuyCheck" component={BuyCheckScreen} options={{ headerShown: false }} />
         </>
       )}
     </Stack.Navigator>

@@ -19,7 +19,37 @@ export type Product = {
     recallDate?: string;
     url?: string;
   } | null;
+  // Intelligence
+  normalizedName?: string;
+  category?: string;
+  source?: string;
+  confidenceScore?: number;
+  tags?: string[];
 };
+
+export type AlertItem = {
+  productId: string;
+  name: string;
+  normalizedName?: string;
+  brand?: string;
+  category?: string;
+  purchaseDate?: string;
+  confidenceScore?: number;
+  recallInfo?: Product['recallInfo'];
+  createdAt?: string;
+  severity: 'HIGH' | 'MEDIUM' | 'LOW';
+};
+
+export interface BuyCheckResult {
+  name: string;
+  brand?: string;
+  category?: string;
+  recalled: boolean;
+  recallInfo?: Product['recallInfo'];
+  normalizedName?: string;
+  tags?: string[];
+  confidenceScore?: number;
+}
 
 const API_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL as string) || "http://localhost:4000";
 
@@ -68,7 +98,7 @@ export async function getProducts(token: string): Promise<Product[]> {
 
 export async function addProduct(
   token: string,
-  data: { name: string; brand?: string; purchaseDate: string }
+  data: { name: string; brand?: string; purchaseDate?: string; isWishlist?: boolean; source?: string }
 ): Promise<Product> {
   const resp = await fetch(`${API_BASE}/api/products`, {
     method: "POST",
@@ -94,8 +124,17 @@ export async function uploadReceipt(token: string, file: File): Promise<{ produc
   return handleJson(resp);
 }
 
-export async function getAlerts(token: string): Promise<Product[]> {
+export async function getAlerts(token: string): Promise<AlertItem[]> {
   const resp = await fetch(`${API_BASE}/api/alerts`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return handleJson(resp);
+}
+
+export async function lookupProduct(token: string, barcode: string): Promise<BuyCheckResult> {
+  const url = new URL(`${API_BASE}/api/lookupProduct`);
+  url.searchParams.set('barcode', barcode);
+  const resp = await fetch(url.toString(), {
     headers: { Authorization: `Bearer ${token}` },
   });
   return handleJson(resp);

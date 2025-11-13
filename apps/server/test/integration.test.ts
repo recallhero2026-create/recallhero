@@ -1,6 +1,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../src/app';
+import Product from '../src/models/Product';
 
 describe('RecallHero API integration', () => {
   const createUser = async (overrides?: { email?: string; password?: string; name?: string }) => {
@@ -69,6 +70,16 @@ describe('RecallHero API integration', () => {
       expect(Array.isArray(list.body)).toBe(true);
       expect(list.body.length).toBeGreaterThanOrEqual(1);
       expect(list.body[0]._id).toBeDefined();
+      // Intelligence fields should exist
+      const prod = list.body[0];
+      expect(prod.normalizedName).toBeDefined();
+      expect(prod.category).toBeDefined();
+      expect(prod.tags).toBeDefined();
+      expect(Array.isArray(prod.tags)).toBe(true);
+      if (typeof prod.confidenceScore !== 'undefined') {
+        expect(prod.confidenceScore).toBeGreaterThanOrEqual(0);
+        expect(prod.confidenceScore).toBeLessThanOrEqual(1);
+      }
     });
   });
 
@@ -85,6 +96,10 @@ describe('RecallHero API integration', () => {
         .expect(201);
 
       expect(Array.isArray(res.body)).toBe(true);
+      const first = res.body[0];
+      expect(first.source).toBe('receipt:ocr');
+      expect(first.category).toBeDefined();
+      expect(Array.isArray(first.tags)).toBe(true);
     });
   });
 
@@ -92,14 +107,67 @@ describe('RecallHero API integration', () => {
     it('requires auth and returns an array', async () => {
       await request(app).get('/api/alerts').expect(401);
 
-      const { token } = await createUser();
+      const { token, user } = await createUser();
+      const userId = new mongoose.Types.ObjectId(user.id);
+      // Insert a recalled product for this user directly
+      await Product.create({
+        name: 'Choking Hazard Toy',
+        userId,
+        isWishlist: false,
+        isRecalled: true,
+        category: 'Baby & Kids',
+        recallInfo: { title: 'Toy recall due to choking hazard' },
+        tags: [],
+      });
+
       const res = await request(app)
         .get('/api/alerts')
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
       expect(Array.isArray(res.body)).toBe(true);
+      if (res.body.length > 0) {
+        expect(res.body[0]).toHaveProperty('severity');
+        expect(['HIGH', 'MEDIUM', 'LOW']).toContain(res.body[0].severity);
+      }
+    });
+  });
+
+  describe('BuyCheck Lookup', () => {
+    it('returns stubbed lookup result when DISABLE_UPC_LOOKUP=1', async () => {
+      const { token } = await createUser();
+      const res = await request(app)
+        .get('/api/lookupProduct')
+        .set('Authorization', `Bearer ${token}`)
+        .query({ barcode: '123456789012' })
+        .expect(200);
+
+      expect(res.body.name).toBeDefined();
+      expect(typeof res.body.recalled).toBe('boolean');
+      // brand/category may be present from stub
+    });
+
+    it('requires barcode parameter', async () => {
+      const { token } = await createUser();
+      await request(app)
+        .get('/api/lookupProduct')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(400);
+    });
+  });
+
+  describe('Wishlist via BuyCheck', () => {
+    it('creates a wishlist product with source wishlist:buycheck', async () => {
+      const { token } = await createUser();
+      const created = await request(app)
+        .post('/api/products')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ name: 'Wishlist Toaster', brand: 'BrandY', isWishlist: true, source: 'wishlist:buycheck' })
+        .expect(201);
+
+      expect(created.body.isWishlist).toBe(true);
+      expect(created.body.source).toBe('wishlist:buycheck');
+      // purchaseDate may be undefined for wishlist
     });
   });
 });
-

@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import Product from '../models/Product';
 import { auth } from '../middleware/auth';
 import { checkAndMarkProductRecall } from '../services/recallService';
+import { enrichProduct } from '../services/productIntelligence';
 
 const router = Router();
 
@@ -13,7 +14,8 @@ const createSchema = z.object({
   name: z.string().min(1),
   brand: z.string().optional(),
   purchaseDate: z.string().optional(),
-  isWishlist: z.boolean().optional()
+  isWishlist: z.boolean().optional(),
+  source: z.string().optional(),
 });
 
 router.post('/products', async (req, res) => {
@@ -24,7 +26,9 @@ router.post('/products', async (req, res) => {
     return res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
   }
 
-  const { name, brand, purchaseDate, isWishlist } = parsed.data;
+  const { name, brand, purchaseDate, isWishlist, source: sourceInput } = parsed.data;
+
+  const source = sourceInput ?? (isWishlist ? 'wishlist:manual' : 'manual');
 
   const product = new Product({
     name,
@@ -33,7 +37,8 @@ router.post('/products', async (req, res) => {
     userId: new mongoose.Types.ObjectId(req.userId),
     householdId: req.householdId ? new mongoose.Types.ObjectId(req.householdId) : undefined,
     isWishlist: isWishlist ?? false,
-    isRecalled: false
+    isRecalled: false,
+    source,
   });
 
   await product.save();
@@ -41,6 +46,11 @@ router.post('/products', async (req, res) => {
     await checkAndMarkProductRecall(product);
   } catch (err) {
     console.error('Recall check failed after product creation:', err);
+  }
+  try {
+    await enrichProduct(product, { source, hasRecallMatch: product.isRecalled === true });
+  } catch (err) {
+    console.error('Product enrichment failed:', err);
   }
   return res.status(201).json(product);
 });

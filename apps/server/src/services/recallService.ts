@@ -9,6 +9,9 @@ async function getFetch(): Promise<typeof fetch> {
 export async function findRecallsForProductName(
   name: string
 ): Promise<RecallInfo | null> {
+  if (process.env.DISABLE_RECALL_CHECK === '1' || process.env.NODE_ENV === 'test') {
+    return null;
+  }
   const base =
     process.env.CPSC_API_BASE ||
     "https://www.saferproducts.gov/RestWebServices/Recall?format=json";

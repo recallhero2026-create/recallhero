@@ -1,12 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView, FlatList, Alert } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
-import { getAlerts, Product } from '../api/client';
+import { getAlerts, AlertItem } from '../api/client';
 import { NavBar } from '../components/NavBar';
 
 export const AlertsScreen: React.FC = () => {
   const { token } = useAuth();
-  const [items, setItems] = React.useState<Product[]>([]);
+  const [items, setItems] = React.useState<AlertItem[]>([]);
   const [loading, setLoading] = React.useState(false);
 
   const fetchAlerts = React.useCallback(async () => {
@@ -31,14 +31,20 @@ export const AlertsScreen: React.FC = () => {
       <NavBar />
       <View style={styles.container}>
         {items.length === 0 && !loading ? (
-          <Text>No active recalls for your products</Text>
+          <Text>Good news – no recalls affecting your items right now.</Text>
         ) : (
           <FlatList
             data={items}
-            keyExtractor={(it) => it._id}
+            keyExtractor={(it) => it.productId}
             renderItem={({ item }) => (
               <View style={styles.card}>
-                <Text style={styles.title}>{item.name}</Text>
+                <Text style={styles.title}>{item.normalizedName || item.name}</Text>
+                <Text style={styles.meta}>
+                  {item.category || 'Uncategorized'} · Severity: 
+                  <Text style={item.severity === 'HIGH' ? styles.high : item.severity === 'LOW' ? styles.low : styles.medium}>
+                    {` ${item.severity}`}
+                  </Text>
+                </Text>
                 {item.recallInfo ? (
                   <>
                     {item.recallInfo.title ? <Text>{item.recallInfo.title}</Text> : null}
@@ -66,5 +72,8 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 6, padding: 12, marginBottom: 8 },
   title: { fontSize: 16, fontWeight: '600' },
   link: { color: '#0366d6', marginTop: 6 },
+  meta: { color: '#555', marginVertical: 4 },
+  high: { color: '#c00', fontWeight: '700' },
+  medium: { color: '#a60' },
+  low: { color: '#0a0' },
 });
-

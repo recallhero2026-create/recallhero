@@ -16,6 +16,14 @@ export interface IProduct {
   isWishlist: boolean;
   isRecalled: boolean;
   recallInfo?: RecallInfo;
+  // Intelligence fields
+  normalizedName?: string;
+  category?: string;
+  source?: string;
+  confidenceScore?: number;
+  tags: string[];
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 const recallInfoSchema = new Schema<RecallInfo>(
@@ -37,7 +45,12 @@ const productSchema = new Schema<IProduct>(
     householdId: { type: Schema.Types.ObjectId },
     isWishlist: { type: Boolean, default: false },
     isRecalled: { type: Boolean, default: false },
-    recallInfo: { type: recallInfoSchema, default: undefined }
+    recallInfo: { type: recallInfoSchema, default: undefined },
+    normalizedName: { type: String },
+    category: { type: String },
+    source: { type: String },
+    confidenceScore: { type: Number },
+    tags: { type: [String], default: [] }
   },
   { timestamps: true }
 );

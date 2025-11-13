@@ -27,6 +27,10 @@ export const NavBar: React.FC = () => {
           Upload Receipt
         </Link>
         {/* @ts-ignore */}
+        <Link to={{ screen: 'BuyCheck' }} style={styles.linkText}>
+          BuyCheck
+        </Link>
+        {/* @ts-ignore */}
         <Link to={{ screen: 'Alerts' }} style={styles.linkText}>
           Alerts
         </Link>
@@ -56,4 +60,3 @@ const styles = StyleSheet.create({
   logoutBtn: { marginLeft: 8, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#eee', borderRadius: 4 },
   logoutText: { color: '#333' },
 });
-

@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Recall Hero",
+    "slug": "recall-hero",
+    "scheme": "recallhero",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "assets": [],
+    "platforms": ["ios", "android", "web"]
+  }
+}

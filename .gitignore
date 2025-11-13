@@ -1,0 +1,10 @@
+node_modules
+dist
+.tmp
+.expo
+.DS_Store
+.env
+apps/**/dist
+apps/**/.expo
+packages/**/dist
+

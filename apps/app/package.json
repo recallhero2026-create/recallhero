@@ -1,0 +1,29 @@
+{
+  "name": "@recall/app",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~3.2.3",
+    "@react-native-async-storage/async-storage": "^1.23.1",
+    "@react-navigation/native": "^6.1.18",
+    "@react-navigation/native-stack": "^6.9.26",
+    "expo": "^51.0.0",
+    "react": "^18.2.0",
+    "react-dom": "18.2.0",
+    "react-native": "^0.74.0",
+    "react-native-safe-area-context": "^5.6.2",
+    "react-native-web": "^0.19.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "@types/react-native": "^0.73.0",
+    "typescript": "^5.6.3"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "recall-hero",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"yarn --cwd apps/server dev\" \"yarn --cwd apps/app start\"",
+    "dev:web": "yarn --cwd apps/app web",
+    "build": "yarn --cwd apps/server build",
+    "typecheck": "yarn --cwd apps/server tsc --noEmit",
+    "lint": "eslint . --ext .ts,.tsx",
+    "postinstall": "yarn --cwd apps/app install && yarn --cwd apps/server install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "eslint": "^9.13.0",
+    "typescript": "^5.6.3"
+  },
+  "resolutions": {
+    "@types/express": "4.17.21",
+    "@types/express-serve-static-core": "4.17.37"
+  }
+}

@@ -1,13 +1,15 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, FlatList, Alert } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, Alert as RNAlert, Platform, Pressable } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
-import { getAlerts, AlertItem } from '../api/client';
+import { getAlerts, type AlertItem } from '../api/client';
 import { NavBar } from '../components/NavBar';
+import { AlertItem as AlertRow, getAlertType } from '../components/AlertItem';
 
 export const AlertsScreen: React.FC = () => {
   const { token } = useAuth();
   const [items, setItems] = React.useState<AlertItem[]>([]);
   const [loading, setLoading] = React.useState(false);
+  const [filter, setFilter] = React.useState<'all' | 'recall' | 'suggestion' | 'info'>('all');
 
   const fetchAlerts = React.useCallback(async () => {
     if (!token) return;
@@ -16,64 +18,62 @@ export const AlertsScreen: React.FC = () => {
       const data = await getAlerts(token);
       setItems(data);
     } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Failed to load alerts');
+      RNAlert.alert('Error', e?.message || 'Failed to load alerts');
     } finally {
       setLoading(false);
     }
   }, [token]);
 
-  React.useEffect(() => {
-    fetchAlerts();
-  }, [fetchAlerts]);
+  React.useEffect(() => { fetchAlerts(); }, [fetchAlerts]);
+
+  const filtered = items.filter((a) => filter === 'all' ? true : getAlertType(a) === filter);
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <NavBar />
-      <View style={styles.container}>
-        {items.length === 0 && !loading ? (
-          <Text>Good news – no recalls affecting your items right now.</Text>
-        ) : (
-          <FlatList
-            data={items}
-            keyExtractor={(it) => it.productId}
-            renderItem={({ item }) => (
-              <View style={styles.card}>
-                <Text style={styles.title}>{item.normalizedName || item.name}</Text>
-                <Text style={styles.meta}>
-                  {item.category || 'Uncategorized'} · Severity: 
-                  <Text style={item.severity === 'HIGH' ? styles.high : item.severity === 'LOW' ? styles.low : styles.medium}>
-                    {` ${item.severity}`}
-                  </Text>
-                </Text>
-                {item.recallInfo ? (
-                  <>
-                    {item.recallInfo.title ? <Text>{item.recallInfo.title}</Text> : null}
-                    {item.recallInfo.recallDate ? (
-                      <Text>Recall Date: {new Date(item.recallInfo.recallDate).toLocaleDateString()}</Text>
-                    ) : null}
-                    {item.recallInfo.url ? (
-                      <Text style={styles.link} onPress={() => window.open(item.recallInfo!.url!, '_blank')}>More info</Text>
-                    ) : null}
-                  </>
-                ) : (
-                  <Text>Recall info not available</Text>
-                )}
-              </View>
-            )}
-          />
-        )}
+      <View style={{ flex: 1, backgroundColor: '#f3f4f6', paddingHorizontal: Platform.select({ web: 24, default: 12 }) as number }}>
+        <View style={{ maxWidth: 900, alignSelf: 'center', width: '100%', paddingVertical: 16 }}>
+          <Text style={{ fontSize: 24, fontWeight: '700', color: '#0f172a' }}>Alerts</Text>
+          <Text style={{ color: '#64748b', marginBottom: 12 }}>Recalls and safety notifications for your products.</Text>
+
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+            {(['all','recall','suggestion','info'] as const).map((key) => (
+              <Pressable key={key} onPress={() => setFilter(key)} style={[styles.pill, filter === key ? styles.pillActive : styles.pillInactive]} {...(Platform.OS === 'web' ? { style: [styles.pill, filter === key ? styles.pillActive : styles.pillInactive, { cursor: 'pointer' }] } : {})}>
+                <Text style={filter === key ? styles.pillTextActive : styles.pillText}>{key === 'all' ? 'All' : key[0].toUpperCase() + key.slice(1)}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {filtered.length === 0 && !loading ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyText}>No alerts right now</Text>
+              <Text style={{ color: '#64748b', marginTop: 4, textAlign: 'center' }}>We’ll notify you here if any of your products are affected by a recall or need attention.</Text>
+            </View>
+          ) : (
+            <View style={styles.timeline}>
+              <View style={styles.vline} />
+              {filtered.map((item, idx) => (
+                <AlertRow key={(item.productId || '') + idx} alert={item} />
+              ))}
+            </View>
+          )}
+        </View>
       </View>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 8 },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 6, padding: 12, marginBottom: 8 },
-  title: { fontSize: 16, fontWeight: '600' },
-  link: { color: '#0366d6', marginTop: 6 },
-  meta: { color: '#555', marginVertical: 4 },
-  high: { color: '#c00', fontWeight: '700' },
-  medium: { color: '#a60' },
-  low: { color: '#0a0' },
+  timeline: { position: 'relative' },
+  vline: { position: 'absolute', left: 4, top: 0, bottom: 0, width: 2, backgroundColor: '#e5e7eb' },
+  emptyCard: { backgroundColor: '#fff', borderRadius: 10, padding: 16, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  emptyText: { color: '#0f172a', fontWeight: '600' },
+  pill: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999 },
+  pillActive: { backgroundColor: '#4DA6FF' },
+  pillInactive: { backgroundColor: '#e5e7eb' },
+  pillText: { color: '#0f172a', fontWeight: '600' },
+  pillTextActive: { color: '#fff', fontWeight: '700' },
 });
+
+export default AlertsScreen;
+

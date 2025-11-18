@@ -11,6 +11,7 @@ export interface IProduct {
   name: string;
   brand?: string;
   purchaseDate?: Date;
+  plannedPurchaseDate?: Date;
   userId: mongoose.Types.ObjectId;
   householdId?: mongoose.Types.ObjectId;
   isWishlist: boolean;
@@ -22,6 +23,7 @@ export interface IProduct {
   source?: string;
   confidenceScore?: number;
   tags: string[];
+  replacementSuggestions?: Array<{ name: string; link?: string; imageUrl?: string; price?: number }>;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -50,7 +52,14 @@ const productSchema = new Schema<IProduct>(
     category: { type: String },
     source: { type: String },
     confidenceScore: { type: Number },
-    tags: { type: [String], default: [] }
+    tags: { type: [String], default: [] },
+    plannedPurchaseDate: { type: Date },
+    replacementSuggestions: [{
+      name: { type: String, required: true },
+      link: { type: String },
+      imageUrl: { type: String },
+      price: { type: Number }
+    }]
   },
   { timestamps: true }
 );

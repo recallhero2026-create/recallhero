@@ -33,6 +33,7 @@ router.get('/', async (req, res) => {
     recallInfo: p.recallInfo,
     createdAt: p.createdAt,
     severity: computeSeverity(p),
+    replacementSuggestions: p.replacementSuggestions,
   }));
 
   return res.json(alerts);

@@ -6,6 +6,11 @@ export interface IUser {
   passwordHash: string;
   householdId?: mongoose.Types.ObjectId;
   pushToken?: string;
+  notificationPreferences?: {
+    recalls?: boolean;
+    maintenance?: boolean;
+    suggestions?: boolean;
+  };
 }
 
 const userSchema = new Schema<IUser>(
@@ -14,11 +19,15 @@ const userSchema = new Schema<IUser>(
     email: { type: String, required: true, unique: true, lowercase: true, index: true },
     passwordHash: { type: String, required: true },
     householdId: { type: Schema.Types.ObjectId, ref: 'Household' },
-    pushToken: { type: String }
+    pushToken: { type: String },
+    notificationPreferences: {
+      recalls: { type: Boolean, default: true },
+      maintenance: { type: Boolean, default: true },
+      suggestions: { type: Boolean, default: true },
+    } as any
   },
   { timestamps: true }
 );
 
 const User = model<IUser>('User', userSchema);
 export default User;
-

@@ -5,7 +5,14 @@
     "scheme": "recallhero",
     "version": "1.0.0",
     "orientation": "portrait",
-    "assets": [],
-    "platforms": ["ios", "android", "web"]
+    "sdkVersion": "54.0.0",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-barcode-scanner"
+    ]
   }
 }

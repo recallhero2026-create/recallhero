@@ -1,45 +1,52 @@
 import React from 'react';
-import { View, Text, TextInput, Button, Platform, SafeAreaView, Alert } from 'react-native';
+import { View, Text, TextInput, Button, Platform, SafeAreaView, Alert, StyleSheet, Animated, Easing } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { NavBar } from '../components/NavBar';
-import { addProduct, lookupProduct, BuyCheckResult } from '../api/client';
-import { BuyCheckResultView } from '../components/BuyCheckResult';
+import { addProduct, lookupProduct, type BuyCheckResult } from '../api/client';
+import { BuyCheckResultCard } from '../components/BuyCheckResultCard';
+
+type Status = 'idle' | 'loading' | 'success' | 'error';
 
 export const BuyCheckScreen: React.FC = () => {
   const { token } = useAuth();
   const [barcode, setBarcode] = React.useState('');
   const [result, setResult] = React.useState<BuyCheckResult | null>(null);
-  const [loading, setLoading] = React.useState(false);
-  const [permission, setPermission] = React.useState<'unknown' | 'granted' | 'denied'>('unknown');
+  const [status, setStatus] = React.useState<Status>('idle');
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const anim = React.useRef(new Animated.Value(0)).current;
 
-  // Native-only scanner wires in via dynamic import to avoid web issues
-  const [scanning, setScanning] = React.useState(false);
-  const barcodeRef = React.useRef<any>(null);
+  const startScanAnim = React.useCallback(() => {
+    anim.setValue(0);
+    Animated.loop(
+      Animated.timing(anim, { toValue: 1, duration: 1200, easing: Easing.linear, useNativeDriver: true })
+    ).start();
+  }, [anim]);
 
-  React.useEffect(() => {
-    if (Platform.OS !== 'web') {
-      (async () => {
-        try {
-          const { BarCodeScanner } = await import('expo-barcode-scanner');
-          const { status } = await BarCodeScanner.requestPermissionsAsync();
-          setPermission(status === 'granted' ? 'granted' : 'denied');
-        } catch {
-          setPermission('denied');
-        }
-      })();
-    }
-  }, []);
+  const stopScanAnim = React.useCallback(() => {
+    anim.stopAnimation();
+    anim.setValue(0);
+  }, [anim]);
 
   const doLookup = async (code: string) => {
     if (!token) return;
+    if (!code) {
+      setErrorMessage('Please enter a barcode.');
+      setStatus('error');
+      return;
+    }
     try {
-      setLoading(true);
+      setStatus('loading');
+      setResult(null);
+      setErrorMessage(null);
+      startScanAnim();
       const res = await lookupProduct(token, code);
       setResult(res);
+      setStatus('success');
     } catch (e: any) {
-      Alert.alert('Lookup failed', e?.message || 'Unable to lookup product');
+      setErrorMessage(e?.message || 'Unable to check this barcode');
+      setStatus('error');
     } finally {
-      setLoading(false);
+      stopScanAnim();
     }
   };
 
@@ -53,42 +60,58 @@ export const BuyCheckScreen: React.FC = () => {
     }
   };
 
-  const onScanAgain = () => {
-    setResult(null);
-    setScanning(false);
-  };
-
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <NavBar />
-      <View style={{ padding: 16, flex: 1 }}>
-        <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 8 }}>BuyCheck</Text>
-        {Platform.OS !== 'web' ? (
-          result ? (
-            <BuyCheckResultView result={result} onAddWishlist={onAddWishlist} onBack={() => setResult(null)} onScanAgain={onScanAgain} />
-          ) : permission !== 'granted' ? (
-            <Text>Camera permission required to scan barcodes.</Text>
-          ) : (
-            <>
-              <Text>Point the camera at a barcode to scan.</Text>
-              {/* Scanner is only available on native; imported dynamically */}
-            </>
-          )
-        ) : (
-          result ? (
-            <BuyCheckResultView result={result} onAddWishlist={onAddWishlist} onBack={() => setResult(null)} />
-          ) : (
-            <>
-              <TextInput placeholder="Barcode (UPC)" value={barcode} onChangeText={setBarcode} style={{ borderWidth: 1, borderColor: '#ccc', padding: 10, borderRadius: 6, width: '100%', marginBottom: 8 }} />
-              <Button title={loading ? 'Checking…' : 'Check Safety'} onPress={() => doLookup(barcode)} disabled={loading || !barcode} />
-              <Text style={{ marginTop: 8, color: '#666' }}>Barcode lookup is required in this version.</Text>
-            </>
-          )
-        )}
+      <View style={styles.page}>
+        <View style={styles.content}>
+          <Text style={styles.title}>BuyCheck – Scan before you buy</Text>
+          <Text style={styles.subtitle}>Check a product’s recall and safety history in seconds.</Text>
+
+          <View style={styles.card}>
+            <Text style={styles.inputLabel}>Barcode</Text>
+            <TextInput placeholder="Barcode (UPC)" value={barcode} onChangeText={setBarcode} style={styles.input} editable={status !== 'loading'} />
+            <Button title={status === 'loading' ? 'Checking…' : 'Check safety'} onPress={() => doLookup(barcode)} disabled={status === 'loading'} />
+            <Text style={styles.helper}>Paste or type the barcode from the product label.</Text>
+          </View>
+
+          {status === 'loading' && (
+            <View style={styles.loadingWrap}>
+              <Text style={styles.loadingText}>Checking recall databases…</Text>
+              <View style={styles.scanBar}>
+                <Animated.View style={[styles.scanInner, { transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [0, 240] }) }] }]} />
+              </View>
+            </View>
+          )}
+
+          <View style={{ marginTop: 12 }}>
+            <BuyCheckResultCard
+              status={status === 'loading' ? 'idle' : status}
+              data={result}
+              errorMessage={errorMessage}
+              onAddToWishlist={result ? onAddWishlist : undefined}
+            />
+          </View>
+        </View>
       </View>
     </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#f3f4f6', paddingHorizontal: Platform.select({ web: 24, default: 12 }) as number },
+  content: { maxWidth: 800, width: '100%', alignSelf: 'center', paddingVertical: 16, gap: 12 },
+  title: { fontSize: 24, fontWeight: '800', color: '#0f172a' },
+  subtitle: { color: '#64748b' },
+  card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2, gap: 8 },
+  inputLabel: { fontSize: 12, color: '#64748b' },
+  input: { borderWidth: 1, borderColor: '#cbd5e1', padding: 12, borderRadius: 8, backgroundColor: '#fff' },
+  helper: { color: '#94a3b8' },
+  loadingWrap: { marginTop: 8 },
+  loadingText: { color: '#64748b', marginBottom: 4 },
+  scanBar: { height: 4, backgroundColor: '#e5e7eb', overflow: 'hidden', borderRadius: 2, width: '100%' },
+  scanInner: { width: 120, height: '100%', backgroundColor: '#4DA6FF' },
+});
 
 export default BuyCheckScreen;
 

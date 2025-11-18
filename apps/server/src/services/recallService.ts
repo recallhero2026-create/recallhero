@@ -1,4 +1,5 @@
 import Product, { ProductDocument, RecallInfo } from "../models/Product";
+import { getReplacementSuggestions } from './replacements';
 
 async function getFetch(): Promise<typeof fetch> {
   if (typeof fetch !== "undefined") return fetch as any;
@@ -61,6 +62,12 @@ export async function checkAndMarkProductRecall(
     if (recall) {
       product.isRecalled = true;
       product.recallInfo = recall;
+      try {
+        const suggestions = await getReplacementSuggestions(product);
+        if (suggestions && suggestions.length) {
+          product.replacementSuggestions = suggestions;
+        }
+      } catch {}
       await product.save();
     }
   } catch (err) {

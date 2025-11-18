@@ -81,11 +81,8 @@ router.put('/products/:id/purchase', async (req, res) => {
   const { id } = req.params;
   const { purchaseDate } = parsed.data;
 
-  const product = await Product.findByIdAndUpdate(
-    id,
-    { $set: { purchaseDate: new Date(purchaseDate) } },
-    { new: true }
-  );
+  const update: any = { purchaseDate: new Date(purchaseDate), isWishlist: false };
+  const product = await Product.findByIdAndUpdate(id, { $set: update }, { new: true });
 
   if (!product) return res.status(404).json({ error: 'Not found' });
   return res.json(product);

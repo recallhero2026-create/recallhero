@@ -38,6 +38,7 @@ export type AlertItem = {
   recallInfo?: Product['recallInfo'];
   createdAt?: string;
   severity: 'HIGH' | 'MEDIUM' | 'LOW';
+  replacementSuggestions?: Array<{ name: string; link?: string; imageUrl?: string; price?: number }>;
 };
 
 export interface BuyCheckResult {
@@ -136,6 +137,56 @@ export async function lookupProduct(token: string, barcode: string): Promise<Buy
   url.searchParams.set('barcode', barcode);
   const resp = await fetch(url.toString(), {
     headers: { Authorization: `Bearer ${token}` },
+  });
+  return handleJson(resp);
+}
+
+// Wishlist
+export async function getWishlist(token: string): Promise<Product[]> {
+  const resp = await fetch(`${API_BASE}/api/wishlist`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return handleJson(resp);
+}
+
+export async function markPurchased(token: string, id: string, purchaseDate?: string): Promise<Product> {
+  const resp = await fetch(`${API_BASE}/api/products/${id}/purchase`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ purchaseDate: purchaseDate || new Date().toISOString().slice(0, 10) }),
+  });
+  return handleJson(resp);
+}
+
+// Household
+export async function getHouseholdCode(token: string): Promise<{ householdId: string }> {
+  const resp = await fetch(`${API_BASE}/api/household/code`, { headers: { Authorization: `Bearer ${token}` } });
+  return handleJson(resp);
+}
+
+export async function joinHousehold(token: string, inviteCode: string): Promise<{ ok: boolean; householdId: string }>{
+  const resp = await fetch(`${API_BASE}/api/household/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ inviteCode }),
+  });
+  return handleJson(resp);
+}
+
+// User preferences
+export async function getMe(token: string): Promise<{ id: string; name: string; email: string; householdId?: string; notificationPreferences?: { recalls?: boolean; maintenance?: boolean; suggestions?: boolean } }>{
+  const resp = await fetch(`${API_BASE}/api/users/me`, { headers: { Authorization: `Bearer ${token}` } });
+  return handleJson(resp);
+}
+
+export async function updatePreferences(
+  token: string,
+  prefs: { recalls?: boolean; maintenance?: boolean; suggestions?: boolean }
+): Promise<{ ok: boolean; notificationPreferences: any }>{
+  const resp = await fetch(`${API_BASE}/api/users/me/preferences`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(prefs),
   });
   return handleJson(resp);
 }
